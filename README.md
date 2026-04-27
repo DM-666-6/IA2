@@ -4,7 +4,9 @@
 dica : usar K-Means++ para problemas de inicialização
 
 1 - escolher k observações como centróides 
-2- para cada ponto calcular a distância aos k centróides 
+
+2 - para cada ponto calcular a distância aos k centróides 
+
 3 - para cada ponto atribuir a um dos k grupos (ao grupo do centróide mais próximo)
 
         Yi = min(Xi - cl)²   ; l = 1...k
