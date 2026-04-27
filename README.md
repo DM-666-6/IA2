@@ -14,7 +14,7 @@ dica : usar K-Means++ para problemas de inicialização
          
         cl = (1/|Y|) x  Σ Xi
 
-    critério de paragem: 
+    -- critério de paragem: 
 
          Σ j (cj(i+1) - cj(i)) <  e
          e =~ 0.001
@@ -31,8 +31,8 @@ elbow method - select the best k
 
 # IDEIAS PARA O PROJETO:
 
--categorizar clientes por níveis de satisfação
--categorizar clientes por comportamento/atividades
--prever tendências de mercado de acordo com as suas flutuações
--deteção de atividades suspeitas 
--categorizar tipo de ajuda necessária em customer service de acordo com as necessidades apresentadas 
+- categorizar clientes por níveis de satisfação
+- categorizar clientes por comportamento/atividades
+- prever tendências de mercado de acordo com as suas flutuações
+- deteção de atividades suspeitas 
+- categorizar tipo de ajuda necessária em customer service de acordo com as necessidades apresentadas 
