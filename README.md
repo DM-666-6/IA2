@@ -22,11 +22,14 @@ dica : usar K-Means++ para problemas de inicialização
          e =~ 0.001
 
 
+
+
 - load the data 
 - select meaningfull columns 
 - process null-values
 - scaling data( min - max )
 - compute cluster
+
 
 elbow method - select the best k
 
