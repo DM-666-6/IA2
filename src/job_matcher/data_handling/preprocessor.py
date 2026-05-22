@@ -2,9 +2,13 @@ import pandas as pd
 import re
 import joblib
 import numpy as np
+from pathlib import Path
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import paired_cosine_distances
+
+# --- From INCOMING: Dynamic and robust directory mapping ---
+MODELS_DIR = Path(__file__).resolve().parent.parent.parent.parent / "models"
 
 def clean_text(text: str) -> str:
     if not isinstance(text, str):
@@ -25,6 +29,7 @@ def preprocess(df: pd.DataFrame):
     data['clean_resume'] = data['Resume'].apply(clean_text)
     data['clean_job_description'] = data['Job Description'].apply(clean_text)
     
+    # --- From CURRENT: Advanced NLP logic (Bigrams + 80 features limit) ---
     vectorizer = TfidfVectorizer(stop_words='english', max_features=80, ngram_range=(1, 2))
     list_resumes = data['clean_resume'].tolist() + data['clean_job_description'].tolist()
     vectorizer.fit(list_resumes)
@@ -34,6 +39,7 @@ def preprocess(df: pd.DataFrame):
     
     data['similarity_score'] = 1 - paired_cosine_distances(vecs_resumes, vecs_jobs)
     
+    # --- From CURRENT: Overlap Matrix (The F1-Score Fix) ---
     overlap_matrix = vecs_resumes.toarray() * vecs_jobs.toarray()
     overlap_df = pd.DataFrame(overlap_matrix, columns=[f"match_kw_{i}" for i in range(overlap_matrix.shape[1])])
     data = pd.concat([data, overlap_df], axis=1)
@@ -45,8 +51,10 @@ def preprocess(df: pd.DataFrame):
         data['job_roles'] = data['job_roles'].str.lower().str.replace(' ', '_')
         data = pd.get_dummies(data, columns=['job_roles'], drop_first=True, dtype=int)
         
-    joblib.dump(vectorizer, 'tfidf_vectorizer.pkl')
-    data.to_csv('processed_data.csv', index=False)
+    # --- From INCOMING: Safe file saving in the correct directory ---
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(vectorizer, MODELS_DIR / "tfidf_vectorizer.pkl")
+    data.to_csv(MODELS_DIR / "processed_data.csv", index=False)
     
     target = data['best_match']
     features = data.drop(columns=['best_match'])

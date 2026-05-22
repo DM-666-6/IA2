@@ -41,3 +41,10 @@ elbow method - select the best k
 - prever tendências de mercado de acordo com as suas flutuações
 - deteção de atividades suspeitas 
 - categorizar tipo de ajuda necessária em customer service de acordo com as necessidades apresentadas 
+
+
+
+correr app:
+
+source .venv/bin/activate
+streamlit run run_webapp.py
