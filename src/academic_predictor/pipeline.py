@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from job_matcher.data_handling.preprocessor import clean_text
 from job_matcher.data_handling.loader import load
-
+import json
 ROOT = Path(__file__).resolve().parent.parent.parent
 MODELS_DIR = ROOT / "models"
 SAVED_MODELS_DIR = ROOT / "saved_models"
@@ -117,15 +117,18 @@ def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.D
 
     similarity = cosine_similarity(resume_vec, jd_vec)[0][0]
 
-    kw_array = resume_vec.toarray()[0]
+    overlap_array = (resume_vec.toarray() * jd_vec.toarray())[0]
+    
     role_key = job_role.lower().replace(" ", "_")
     role_onehot = {f"job_roles_{r}": 1 if r == role_key else 0
                    for r in PREDEFINED_JOB_ROLES_LOWER
                    if r != PREDEFINED_JOB_ROLES_LOWER[0]}
 
     row = {"similarity_score": similarity}
-    for i, val in enumerate(kw_array):
-        row[f"kw_{i}"] = val
+    
+    for i, val in enumerate(overlap_array):
+        row[f"match_kw_{i}"] = val
+        
     row.update(role_onehot)
 
     df = pd.DataFrame([row])
@@ -142,9 +145,12 @@ def predict_candidate(job_role: str, resume: str, job_description: str) -> dict:
         return {"error": "No trained model found. Run run_training.py first."}
 
     features = _build_feature_row(resume, job_description, job_role)
-    pred = int(model.predict(features)[0])
     proba = model.predict_proba(features)[0]
-
+    
+    sim_score = float(features["similarity_score"].iloc[0])
+    pred = 1 if proba[1] >= 0.50 else 0
+    if sim_score < 0.15:
+        pred = 0
     confidence = float(proba[pred])
 
     return {
@@ -153,7 +159,8 @@ def predict_candidate(job_role: str, resume: str, job_description: str) -> dict:
         "confidence": confidence,
         "probability_match": float(proba[1]),
         "probability_no_match": float(proba[0]),
-        "similarity_score": float(features["similarity_score"].iloc[0]),
+        "similarity_score": sim_score,
+        "threshold_used": "(50% ML + 15% NLP)"
     }
 
 
