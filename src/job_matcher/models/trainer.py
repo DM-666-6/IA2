@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 import joblib
 import json
-import os
+from pathlib import Path
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
@@ -21,6 +21,8 @@ def get_models() -> dict:
         'logistic_regression': LogisticRegression(max_iter=1500, random_state=42, class_weight='balanced')
     }
 
+_ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+
 def train_and_evaluate(X_train_aug: pd.DataFrame, y_train_aug: pd.Series, X_test: pd.DataFrame, y_test: pd.Series, n_splits: int = 5) -> dict:
     print("Starting training and model evaluation...")
     models = get_models()
@@ -31,8 +33,10 @@ def train_and_evaluate(X_train_aug: pd.DataFrame, y_train_aug: pd.Series, X_test
     best_f1_score = -1
     best_model_instance = None
     
-    os.makedirs('saved_models', exist_ok=True)
-    os.makedirs('data/saved_evaluations', exist_ok=True)
+    saved_models_dir = _ROOT_DIR / "saved_models"
+    saved_evaluations_dir = _ROOT_DIR / "data" / "saved_evaluations"
+    saved_models_dir.mkdir(parents=True, exist_ok=True)
+    saved_evaluations_dir.mkdir(parents=True, exist_ok=True)
     
     for name, model in models.items():
         print(f"\nProcessing {name} model")
@@ -94,7 +98,7 @@ def train_and_evaluate(X_train_aug: pd.DataFrame, y_train_aug: pd.Series, X_test
             'true_positives': int(tp)
         }
         
-        with open(f'data/saved_evaluations/{name}.json', 'w') as f:
+        with open(saved_evaluations_dir / f"{name}.json", 'w') as f:
             json.dump(results[name], f, indent=4)
             
         print(f"[{name}] Test F1-Score: {test_f1:.4f} | ROC AUC: {test_roc_auc:.4f} (Limiar: {best_threshold:.2f})")
@@ -104,7 +108,7 @@ def train_and_evaluate(X_train_aug: pd.DataFrame, y_train_aug: pd.Series, X_test
             best_model_name = name
             best_model_instance = model
 
-    best_model_path = f'saved_models/best_model_{best_model_name}.pkl'
+    best_model_path = saved_models_dir / f"best_model_{best_model_name}.pkl"
     joblib.dump(best_model_instance, best_model_path)
     
     print(f"\nBest Model: {best_model_name.upper()} with {best_f1_score:.4f} F1-Score")

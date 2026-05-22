@@ -1,23 +1,25 @@
+import json
 import joblib
-import numpy as np
 import pandas as pd
 from pathlib import Path
-from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+_SRC = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_SRC))
 
 from job_matcher.data_handling.preprocessor import clean_text
 from job_matcher.data_handling.loader import load
-import json
-ROOT = Path(__file__).resolve().parent.parent.parent
+
+ROOT = _SRC.parent
 MODELS_DIR = ROOT / "models"
 SAVED_MODELS_DIR = ROOT / "saved_models"
 DATA_PATH = ROOT / "job_applicant_dataset.csv"
 
 _vectorizer = None
 _model = None
+_model_name = None
 _dataset = None
 _model_feature_names = None
 
@@ -46,26 +48,22 @@ def _load_vectorizer():
     global _vectorizer
     if _vectorizer is not None:
         return _vectorizer
-    for path in [ROOT / "tfidf_vectorizer.pkl", MODELS_DIR / "tfidf_vectorizer.pkl"]:
+    for path in [MODELS_DIR / "tfidf_vectorizer.pkl", ROOT / "tfidf_vectorizer.pkl"]:
         if path.exists():
             _vectorizer = joblib.load(path)
             break
-    if _vectorizer is None:
-        _vectorizer = TfidfVectorizer(stop_words="english", max_features=200)
     return _vectorizer
 
 
 def _load_model():
-    global _model
+    global _model, _model_name
     if _model is not None:
         return _model
-    rf_path = SAVED_MODELS_DIR / "best_model_random_forest.pkl"
-    if rf_path.exists():
-        _model = joblib.load(rf_path)
-    else:
-        best_paths = sorted(SAVED_MODELS_DIR.glob("best_model_*.pkl"))
-        if best_paths:
-            _model = joblib.load(best_paths[0])
+    best_paths = list(SAVED_MODELS_DIR.glob("best_model_*.pkl"))
+    if best_paths:
+        best_paths.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        _model = joblib.load(best_paths[0])
+        _model_name = best_paths[0].stem.replace("best_model_", "")
     return _model
 
 
@@ -96,21 +94,21 @@ def compute_similarity(resume: str, job_description: str) -> float:
     cleaned_jd = clean_text(job_description)
     vectorizer = _load_vectorizer()
 
-    if not hasattr(vectorizer, "vocabulary_"):
-        vectorizer.fit([cleaned_resume, cleaned_jd])
+    if vectorizer is None:
+        return 0.0
 
     vecs = vectorizer.transform([cleaned_resume, cleaned_jd])
     similarity = cosine_similarity(vecs[0:1], vecs[1:2])[0][0]
     return float(similarity)
 
 
-def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.DataFrame:
+def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.DataFrame | None:
     cleaned_resume = clean_text(resume)
     cleaned_jd = clean_text(job_description)
     vectorizer = _load_vectorizer()
 
-    if not hasattr(vectorizer, "vocabulary_"):
-        vectorizer.fit([cleaned_resume, cleaned_jd])
+    if vectorizer is None:
+        return None
 
     resume_vec = vectorizer.transform([cleaned_resume])
     jd_vec = vectorizer.transform([cleaned_jd])
@@ -121,8 +119,7 @@ def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.D
     
     role_key = job_role.lower().replace(" ", "_")
     role_onehot = {f"job_roles_{r}": 1 if r == role_key else 0
-                   for r in PREDEFINED_JOB_ROLES_LOWER
-                   if r != PREDEFINED_JOB_ROLES_LOWER[0]}
+                   for r in PREDEFINED_JOB_ROLES_LOWER}
 
     row = {"similarity_score": similarity}
     
@@ -139,16 +136,31 @@ def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.D
     return df
 
 
+def _load_threshold() -> float:
+    global _model_name
+    if _model_name is None:
+        return 0.50
+    eval_path = ROOT / "data" / "saved_evaluations" / f"{_model_name}.json"
+    if eval_path.exists():
+        with open(eval_path) as f:
+            data = json.load(f)
+        return float(data.get("optimized_threshold", 0.50))
+    return 0.50
+
+
 def predict_candidate(job_role: str, resume: str, job_description: str) -> dict:
     model = _load_model()
     if model is None:
         return {"error": "No trained model found. Run run_training.py first."}
 
     features = _build_feature_row(resume, job_description, job_role)
+    if features is None:
+        return {"error": "No trained vectorizer found. Run run_training.py first."}
     proba = model.predict_proba(features)[0]
     
+    ml_threshold = _load_threshold()
     sim_score = float(features["similarity_score"].iloc[0])
-    pred = 1 if proba[1] >= 0.50 else 0
+    pred = 1 if proba[1] >= ml_threshold else 0
     if sim_score < 0.15:
         pred = 0
     confidence = float(proba[pred])
@@ -160,19 +172,19 @@ def predict_candidate(job_role: str, resume: str, job_description: str) -> dict:
         "probability_match": float(proba[1]),
         "probability_no_match": float(proba[0]),
         "similarity_score": sim_score,
-        "threshold_used": "(50% ML + 15% NLP)"
+        "threshold_used": f"({ml_threshold:.0%} ML + 15% NLP)"
     }
 
 
-def rank_candidates(job_description: str) -> pd.DataFrame:
+def rank_candidates(job_description: str) -> pd.DataFrame | None:
     df = _load_dataset()
     cleaned_jd = clean_text(job_description)
     cleaned_resumes = df["Resume"].apply(clean_text)
 
     vectorizer = _load_vectorizer()
 
-    if not hasattr(vectorizer, "vocabulary_"):
-        vectorizer.fit(cleaned_resumes.tolist() + [cleaned_jd])
+    if vectorizer is None:
+        return None
 
     resume_vecs = vectorizer.transform(cleaned_resumes)
     jd_vec = vectorizer.transform([cleaned_jd])

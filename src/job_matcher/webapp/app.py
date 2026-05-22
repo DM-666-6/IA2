@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from academic_predictor.pipeline import (
+from job_matcher.pipeline import (
     predict_candidate,
     PREDEFINED_JOB_ROLES,
 )
