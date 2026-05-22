@@ -36,14 +36,16 @@ More details are provided in the Moodle activity devoted to that. Final presenta
 our objective: webapp that analyses data and determines the best person for a job offer
 
 
+
+My tasks:
 Softwarew(web app and integration)
 
 objectives:
 - make the squeleton of the webapp(streamlit) and make the UI
 - make pipeline.py yo transport data through scripts
--make the forms where the use will put its curriculum and the job description
--guarantee that the text the user sends passes through the processor before the nlp
-focus on the fluxogram and the app
+- make the forms where the use will put new info into the dataset
+- guarantee that the text the user sends passes through the processor before the nlp
+- focus on the fluxogram and the app
 
 files:
 - src/academic_predictor/webapp/  (UI)

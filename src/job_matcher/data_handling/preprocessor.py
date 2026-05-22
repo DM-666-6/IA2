@@ -47,16 +47,9 @@ def preprocess(df: pd.DataFrame):
     if 'job_roles' in data.columns:
         data['job_roles'] = data['job_roles'].str.lower().str.replace(' ', '_')
         data = pd.get_dummies(data, columns=['job_roles'], drop_first=True, dtype=int)
-<<<<<<< HEAD
     MODELS_DIR.mkdir(exist_ok=True)
     joblib.dump(vectorizer, MODELS_DIR / "tfidf_vectorizer.pkl")
     data.to_csv(MODELS_DIR / "processed_data.csv", index=False)
-=======
-        
-    joblib.dump(vectorizer, 'tfidf_vectorizer.pkl')
-    data.to_csv('processed_data.csv', index=False)
-    
->>>>>>> 8763332a0ce8da76dda41ced17a6370c2a52e9ca
     target = data['best_match']
     features = data.drop(columns=['best_match'])
 
