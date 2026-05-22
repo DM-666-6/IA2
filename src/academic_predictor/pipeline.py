@@ -46,10 +46,11 @@ def _load_vectorizer():
     global _vectorizer
     if _vectorizer is not None:
         return _vectorizer
-    path = MODELS_DIR / "tfidf_vectorizer.pkl"
-    if path.exists():
-        _vectorizer = joblib.load(path)
-    else:
+    for path in [ROOT / "tfidf_vectorizer.pkl", MODELS_DIR / "tfidf_vectorizer.pkl"]:
+        if path.exists():
+            _vectorizer = joblib.load(path)
+            break
+    if _vectorizer is None:
         _vectorizer = TfidfVectorizer(stop_words="english", max_features=200)
     return _vectorizer
 
@@ -119,7 +120,8 @@ def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.D
     kw_array = resume_vec.toarray()[0]
     role_key = job_role.lower().replace(" ", "_")
     role_onehot = {f"job_roles_{r}": 1 if r == role_key else 0
-                   for r in PREDEFINED_JOB_ROLES_LOWER}
+                   for r in PREDEFINED_JOB_ROLES_LOWER
+                   if r != PREDEFINED_JOB_ROLES_LOWER[0]}
 
     row = {"similarity_score": similarity}
     for i, val in enumerate(kw_array):
@@ -134,9 +136,7 @@ def _build_feature_row(resume: str, job_description: str, job_role: str) -> pd.D
     return df
 
 
-def predict_candidate(name: str, age: int, gender: str, race: str,
-                      ethnicity: str, job_role: str,
-                      resume: str, job_description: str) -> dict:
+def predict_candidate(job_role: str, resume: str, job_description: str) -> dict:
     model = _load_model()
     if model is None:
         return {"error": "No trained model found. Run run_training.py first."}
@@ -148,11 +148,6 @@ def predict_candidate(name: str, age: int, gender: str, race: str,
     confidence = float(proba[pred])
 
     return {
-        "name": name,
-        "age": age,
-        "gender": gender,
-        "race": race,
-        "ethnicity": ethnicity,
         "job_role": job_role,
         "prediction": pred,
         "confidence": confidence,

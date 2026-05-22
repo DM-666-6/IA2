@@ -33,13 +33,10 @@ More details are provided in the Moodle activity devoted to that. Final presenta
 
 
 
+
 our objective: webapp that analyses data and determines the best person for a job offer
 
-
-
-My tasks:
 Softwarew(web app and integration)
-
 objectives:
 - make the squeleton of the webapp(streamlit) and make the UI
 - make pipeline.py yo transport data through scripts
