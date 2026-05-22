@@ -1,6 +1,7 @@
 import pandas as pd
 import re
 import joblib
+import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import paired_cosine_distances
@@ -19,24 +20,23 @@ def preprocess(df: pd.DataFrame):
     cols = ['Job Applicant Name', 'Age', 'Gender', 'Race', 'Ethnicity']
     data = data.drop(columns=[c for c in cols if c in data.columns])
     data = data.dropna(subset=['Resume', 'Job Description', 'Best Match'])
-    
     data = data.reset_index(drop=True)
     
     data['clean_resume'] = data['Resume'].apply(clean_text)
     data['clean_job_description'] = data['Job Description'].apply(clean_text)
     
-    vectorizer = TfidfVectorizer(stop_words='english', max_features=200)
+    vectorizer = TfidfVectorizer(stop_words='english', max_features=80, ngram_range=(1, 2))
     list_resumes = data['clean_resume'].tolist() + data['clean_job_description'].tolist()
     vectorizer.fit(list_resumes)
     
     vecs_resumes = vectorizer.transform(data['clean_resume'])
     vecs_jobs = vectorizer.transform(data['clean_job_description'])
     
-    
     data['similarity_score'] = 1 - paired_cosine_distances(vecs_resumes, vecs_jobs)
     
-    tfidf_df = pd.DataFrame(vecs_resumes.toarray(), columns=[f"kw_{i}" for i in range(vecs_resumes.shape[1])])
-    data = pd.concat([data, tfidf_df], axis=1)
+    overlap_matrix = vecs_resumes.toarray() * vecs_jobs.toarray()
+    overlap_df = pd.DataFrame(overlap_matrix, columns=[f"match_kw_{i}" for i in range(overlap_matrix.shape[1])])
+    data = pd.concat([data, overlap_df], axis=1)
     
     data = data.drop(columns=['Resume', 'Job Description', 'clean_resume', 'clean_job_description'])
     data = data.rename(columns={'Job Roles': 'job_roles', 'Best Match':'best_match'})

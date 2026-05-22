@@ -16,7 +16,7 @@ def main():
     X_train, X_test, y_train, y_test = prepare_data(target, features)
     print(f"Divided data: {len(X_train)} training lines, {len(X_test)} real test lines.")
 
-    print("\n[Generating sintetic data for training purposes...")
+    print("\n[Generating synthetic data for training purposes...")
     synthetic_data = generate_and_save_synthetic_data(X_train, y_train, num_samples=1500)
     
     X_train_aug, y_train_aug = augment_train_data(X_train, y_train, synthetic_data)

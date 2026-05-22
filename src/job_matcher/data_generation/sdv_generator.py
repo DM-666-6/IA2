@@ -3,11 +3,23 @@ from sdv.single_table import GaussianCopulaSynthesizer
 from sdv.metadata import SingleTableMetadata
 import joblib
 import os
+import warnings
+
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
 
 def generate_and_save_synthetic_data(X_train: pd.DataFrame, y_train: pd.Series, num_samples: int = 1000) -> pd.DataFrame:
-    
+    if num_samples <= 0:
+        empty_df = pd.DataFrame(columns=list(X_train.columns) + ['best_match'])
+        os.makedirs('data/synthetic', exist_ok=True)
+        empty_df.to_csv('data/synthetic/synthetic_data.csv', index=False)
+        return empty_df
+
     train_data = X_train.copy()
     train_data['best_match'] = y_train
+    
+    os.makedirs('saved_synthesizers', exist_ok=True)
+    os.makedirs('data/synthetic', exist_ok=True)
     
     metadata = SingleTableMetadata()
     metadata.detect_from_dataframe(train_data)
@@ -17,15 +29,11 @@ def generate_and_save_synthetic_data(X_train: pd.DataFrame, y_train: pd.Series, 
     
     synthetic_data = synthesizer.sample(num_rows=num_samples)
     
-    os.makedirs('saved_synthesizers', exist_ok=True)
-    os.makedirs('data/synthetic', exist_ok=True)
-    
     joblib.dump(synthesizer, 'saved_synthesizers/gaussian_copula.pkl')
-    
     synthetic_data.to_csv('data/synthetic/synthetic_data.csv', index=False)
     
     print(f"Sucess: {num_samples} lines generated and saved in 'data/synthetic/synthetic_data.csv'.")
-    print("Sintetizer saved in 'saved_synthesizers/gaussian_copula.pkl'.")
+    print("Synthesizer saved in 'saved_synthesizers/gaussian_copula.pkl'.")
     
     return synthetic_data
 
