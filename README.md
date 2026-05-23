@@ -1,50 +1,38 @@
-# IA2
+# I.ART - Assignment 2: Machine Learning
 
+## Installing Dependencies
 
-dica : usar K-Means++ para problemas de inicialização
+This project relies on a multitude of external libraries. It is highly suggested that a virtual environment is created to install the project dependencies.
 
-1 - escolher k observações como centróides 
+It is assumed that a Linux environment is being used. If you are using some other environment, more information about virtual environments can be found [here](https://docs.python.org/3/library/venv.html).
 
-2 - para cada ponto calcular a distância aos k centróides 
+To create a virtual environment, use it, and install project dependencies, please run the following commands:
 
-3 - para cada ponto atribuir a um dos k grupos (ao grupo do centróide mais próximo)
-
-        Yi = min(Xi - cl)²   ; l = 1...k
-        cl --> coordenada do l-centróide 
-
-4 - recalcular a localização dos k centróides 
-         
-        cl = (1/|Y|) x  Σ Xi
-
-    -- critério de paragem: 
-
-         Σ j (cj(i+1) - cj(i)) <  e
-         e =~ 0.001
-
-
-
-
-- load the data 
-- select meaningfull columns 
-- process null-values
-- scaling data( min - max )
-- compute cluster
-
-
-elbow method - select the best k
-
-
-# IDEIAS PARA O PROJETO:
-
-- categorizar clientes por níveis de satisfação
-- categorizar clientes por comportamento/atividades
-- prever tendências de mercado de acordo com as suas flutuações
-- deteção de atividades suspeitas 
-- categorizar tipo de ajuda necessária em customer service de acordo com as necessidades apresentadas 
-
-
-
-correr app:
-
+```bash
+mkdir .venv
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Running the Project
+
+(Only possible after installing dependencies. Instructions above.)
+
+Before running the web application, it is necessary that you train the provided models. It is normal if it takes a few minutes.
+
+### Training Models
+
+To train the models, please run the following command:
+
+```bash
+python run_training.py
+```
+
+### Running the Web Application
+
+To launch the web application, please run the following command:
+
+```bash
 streamlit run run_webapp.py
+```

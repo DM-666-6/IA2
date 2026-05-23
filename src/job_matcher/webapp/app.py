@@ -9,7 +9,6 @@ from job_matcher.pipeline import (
     PREDEFINED_JOB_ROLES,
 )
 
-
 def main():
     st.set_page_config(page_title="Job Matcher", layout="wide")
 
